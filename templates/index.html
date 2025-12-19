@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Protocol Question & Answer Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        input, button { padding: 10px; margin: 5px 0; width: 100%; font-size: 16px; }
+        button { cursor: pointer; background-color: #4CAF50; color: white; border: none; border-radius: 5px; }
+        button:hover { background-color: #45a049; }
+        .question { background: #f0f0f0; margin: 10px 0; padding: 10px; border-radius: 5px; cursor: pointer; }
+        .answer { display: none; padding: 10px; margin-top: 5px; background: #e8e8e8; border-radius: 5px; white-space: pre-wrap; }
+        h2 { color: #333; }
+    </style>
+</head>
+<body>
+    <h2>Protocol Question & Answer Generator</h2>
+    <input type="text" id="doc_url" placeholder="Enter PDF or DOCX document URL" />
+    <button onclick="generateQuestions()">Generate Questions & Answers</button>
+
+    <div id="questions"></div>
+
+    <script>
+        async function generateQuestions() {
+            const url = document.getElementById('doc_url').value.trim();
+            const questionsDiv = document.getElementById('questions');
+            questionsDiv.innerHTML = "<p>Loading questions...</p>";
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `doc_url=${encodeURIComponent(url)}`
+                });
+                const data = await response.json();
+                questionsDiv.innerHTML = "";
+
+                if (data.questions && Array.isArray(data.questions)) {
+                    data.questions.forEach((q, index) => {
+                        const qDiv = document.createElement("div");
+                        qDiv.className = "question";
+                        qDiv.innerHTML = `<strong>Q${index+1}:</strong> ${q.question}`;
+
+                        const ansDiv = document.createElement("div");
+                        ansDiv.className = "answer";
+                        ansDiv.textContent = q.answer || "No answer provided.";
+                        qDiv.appendChild(ansDiv);
+
+                        qDiv.onclick = () => {
+                            ansDiv.style.display = ansDiv.style.display === "none" ? "block" : "none";
+                        };
+
+                        questionsDiv.appendChild(qDiv);
+                    });
+                } else {
+                    questionsDiv.innerHTML = `<p style='color:red'>${data.error || 'No questions generated.'}</p>`;
+                }
+
+            } catch (err) {
+                questionsDiv.innerHTML = `<p style='color:red'>Error: ${err.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
